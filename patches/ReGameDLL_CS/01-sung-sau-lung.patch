@@ -11,10 +11,10 @@ index daee11d..ac8f685 100644
  	Vector temp = g_vecZero;
  	Vector vMin(-38, -24, -41);
 diff --git a/regamedll/dlls/player.cpp b/regamedll/dlls/player.cpp
-index d34b74b..600cce5 100644
+index d34b74b..cf3a4c5 100644
 --- a/regamedll/dlls/player.cpp
 +++ b/regamedll/dlls/player.cpp
-@@ -5355,6 +5355,120 @@ void CBasePlayer::UpdatePlayerSound()
+@@ -5355,6 +5355,128 @@ void CBasePlayer::UpdatePlayerSound()
  	gpGlobals->v_forward.z = 0;
  }
  
@@ -113,7 +113,10 @@ index d34b74b..600cce5 100644
 +	{
 +		pEnt = CBaseEntity::Create("info_target", pPlayer->pev->origin, g_vecZero, pPlayer->edict());
 +		if (!pEnt)
++		{
++			ALERT(at_console, "[sau lung] KHONG tao duoc entity cho %s\n", STRING(pPlayer->pev->netname));
 +			return;
++		}
 +
 +		pEnt->pev->classname = MAKE_STRING("back_weapon");
 +		SET_MODEL(pEnt->edict(), BACK_WEAPON_MODEL);
@@ -123,7 +126,12 @@ index d34b74b..600cce5 100644
 +		pEnt->pev->aiment = pPlayer->edict();
 +		pEnt->pev->owner = pPlayer->edict();
 +		s_BackWeapon[idx] = pEnt;
++
++		ALERT(at_console, "[sau lung] tao entity %d cho %s\n", pEnt->entindex(), STRING(pPlayer->pev->netname));
 +	}
++
++	if (pEnt->pev->body != body)
++		ALERT(at_console, "[sau lung] %s: body %d\n", STRING(pPlayer->pev->netname), body);
 +
 +	pEnt->pev->body = body;
 +
@@ -135,7 +143,7 @@ index d34b74b..600cce5 100644
  LINK_HOOK_CLASS_VOID_CHAIN2(CBasePlayer, PostThink)
  
  void EXT_FUNC CBasePlayer::__API_HOOK(PostThink)()
-@@ -5478,6 +5592,8 @@ void EXT_FUNC CBasePlayer::__API_HOOK(PostThink)()
+@@ -5478,6 +5600,8 @@ void EXT_FUNC CBasePlayer::__API_HOOK(PostThink)()
  #endif
  
  pt_end:
@@ -144,7 +152,7 @@ index d34b74b..600cce5 100644
  #ifdef CLIENT_WEAPONS
  	// Decay timers on weapons
  	// go through all of the weapons and make a list of the ones to pack
-@@ -10653,6 +10769,7 @@ CItemThighPack *SpawnDefuser(const Vector &vecOrigin, edict_t *pentOwner)
+@@ -10653,6 +10777,7 @@ CItemThighPack *SpawnDefuser(const Vector &vecOrigin, edict_t *pentOwner)
  void CBasePlayer::Disconnect()
  {
  	SetThink(nullptr);
