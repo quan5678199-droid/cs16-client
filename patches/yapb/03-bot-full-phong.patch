@@ -1,0 +1,22 @@
+diff --git a/cfg/addons/yapb/conf/yapb.cfg b/cfg/addons/yapb/conf/yapb.cfg
+index e9e2a44..d5ce197 100644
+--- a/cfg/addons/yapb/conf/yapb.cfg
++++ b/cfg/addons/yapb/conf/yapb.cfg
+@@ -484,7 +484,7 @@ yb_graph_auto_collect_db "1"
+ // ---
+ // Default: "1", Min: "0", Max: "1"
+ // 
+-yb_autovacate "1"
++yb_autovacate "0"
+ 
+ //
+ // How many slots the autovacate feature should keep for human players.
+@@ -505,7 +505,7 @@ yb_kick_after_player_connect "1"
+ // ---
+ // Default: "9", Min: "0", Max: "32"
+ // 
+-yb_quota "9"
++yb_quota "32"
+ 
+ //
+ // Specifies the type of quota.
