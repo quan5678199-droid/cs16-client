@@ -278,10 +278,14 @@ int __MsgFunc_ReceiveW(const char *pszName, int iSize, void *pbuf)
 	return g_Environment.MsgFunc_ReceiveW( pszName, iSize, pbuf );
 }
 
+void Inspect_Init( void ); // inspect.cpp
+
 // This is called every time the DLL is loaded
 void CHud :: Init( void )
 {
 	SetGameType(); // call it first, so we will know gamedir at very early stage
+
+	Inspect_Init();
 
 	HOOK_COMMAND_FUNC( "special", __CmdFunc_InputCommandSpecial, );
 	HOOK_COMMAND_FUNC( "gunsmoke", __CmdFunc_GunSmoke, );

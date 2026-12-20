@@ -1,0 +1,16 @@
+diff --git a/cfg/addons/yapb/conf/yapb.cfg b/cfg/addons/yapb/conf/yapb.cfg
+index c4362e9..e9e2a44 100644
+--- a/cfg/addons/yapb/conf/yapb.cfg
++++ b/cfg/addons/yapb/conf/yapb.cfg
+@@ -579,7 +579,10 @@ yb_name_prefix ""
+ // ---
+ // Default: "3", Min: "0", Max: "4"
+ // 
+-yb_difficulty "3"
++yb_difficulty "0"
++
++// Changing difficulty applies to all bots right away (also manually added ones).
++yb_difficulty_lock "0"
+ 
+ //
+ // Lower bound of random difficulty on bot creation. Only affects newly created bots. -1 means only yb_difficulty is used.

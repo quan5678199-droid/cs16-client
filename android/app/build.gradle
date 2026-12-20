@@ -53,6 +53,12 @@ android {
 				storePassword = System.getenv('KEYSTORE_PASSWORD')
 				keyAlias = System.getenv('KEY_ALIAS')
 				keyPassword = System.getenv('KEY_PASSWORD')
+			} else {
+				// mod: fixed test key (not secret) so every build can update the previous one
+				storeFile = file('mod-test.keystore')
+				storePassword = 'android'
+				keyAlias = 'modtest'
+				keyPassword = 'android'
 			}
 		}
 	}
