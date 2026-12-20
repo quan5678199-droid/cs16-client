@@ -1,0 +1,166 @@
+diff --git a/regamedll/dlls/client.cpp b/regamedll/dlls/client.cpp
+index daee11d..ac8f685 100644
+--- a/regamedll/dlls/client.cpp
++++ b/regamedll/dlls/client.cpp
+@@ -4136,6 +4136,7 @@ void ClientPrecache()
+ 	PRECACHE_MODEL("models/p_famas.mdl");
+ 	PRECACHE_MODEL("models/p_shield.mdl");
+ 	PRECACHE_MODEL("models/w_shield.mdl");
++	BackWeapon_Precache(); // [MOD] sung sau lung
+ 
+ 	Vector temp = g_vecZero;
+ 	Vector vMin(-38, -24, -41);
+diff --git a/regamedll/dlls/player.cpp b/regamedll/dlls/player.cpp
+index d34b74b..600cce5 100644
+--- a/regamedll/dlls/player.cpp
++++ b/regamedll/dlls/player.cpp
+@@ -5355,6 +5355,120 @@ void CBasePlayer::UpdatePlayerSound()
+ 	gpGlobals->v_forward.z = 0;
+ }
+ 
++// ===== [MOD] Sung dai deo sau lung =====
++// Khi cam sung ngan / dao / luu dan / C4, sung chinh duoc ve sau lung bang
++// models/back_weapons.mdl (1 xuong "Bip01 Spine3", moi khau la 1 submodel).
++// Entity bam theo nguoi choi bang MOVETYPE_FOLLOW, client tu ghep vao xuong lung.
++static const char *BACK_WEAPON_MODEL = "models/back_weapons.mdl";
++static EHANDLE s_BackWeapon[MAX_CLIENTS + 1];
++
++static int BackWeapon_BodyFor(int iId)
++{
++	// thu tu phai khop voi luc dung model (body = so thu tu, 0 = khong ve)
++	switch (iId)
++	{
++	case WEAPON_AK47:   return 1;
++	case WEAPON_AUG:    return 2;
++	case WEAPON_AWP:    return 3;
++	case WEAPON_FAMAS:  return 4;
++	case WEAPON_G3SG1:  return 5;
++	case WEAPON_GALIL:  return 6;
++	case WEAPON_M249:   return 7;
++	case WEAPON_M3:     return 8;
++	case WEAPON_M4A1:   return 9;
++	case WEAPON_MAC10:  return 10;
++	case WEAPON_MP5N:   return 11;
++	case WEAPON_P90:    return 12;
++	case WEAPON_SCOUT:  return 13;
++	case WEAPON_SG550:  return 14;
++	case WEAPON_SG552:  return 15;
++	case WEAPON_TMP:    return 16;
++	case WEAPON_UMP45:  return 17;
++	case WEAPON_XM1014: return 18;
++	default:            return 0;
++	}
++}
++
++static CBaseEntity *BackWeapon_Get(CBasePlayer *pPlayer, int idx)
++{
++	CBaseEntity *pEnt = s_BackWeapon[idx];
++
++	// handle cu (vd. sau khi doi map) -> bo qua
++	if (pEnt && (!FClassnameIs(pEnt->pev, "back_weapon") || pEnt->pev->aiment != pPlayer->edict()))
++	{
++		s_BackWeapon[idx] = nullptr;
++		pEnt = nullptr;
++	}
++
++	return pEnt;
++}
++
++void BackWeapon_Precache()
++{
++	PRECACHE_MODEL(BACK_WEAPON_MODEL);
++}
++
++void BackWeapon_Remove(CBasePlayer *pPlayer)
++{
++	int idx = pPlayer->entindex();
++	if (idx < 1 || idx > MAX_CLIENTS)
++		return;
++
++	CBaseEntity *pEnt = BackWeapon_Get(pPlayer, idx);
++	if (pEnt)
++		UTIL_Remove(pEnt);
++
++	s_BackWeapon[idx] = nullptr;
++}
++
++static void BackWeapon_Update(CBasePlayer *pPlayer)
++{
++	int idx = pPlayer->entindex();
++	if (idx < 1 || idx > MAX_CLIENTS)
++		return;
++
++	int body = 0;
++	if (pPlayer->IsAlive() && pPlayer->pev->iuser1 == OBS_NONE && !(pPlayer->pev->effects & EF_NODRAW))
++	{
++		CBasePlayerItem *pPrimary = pPlayer->m_rgpPlayerItems[PRIMARY_WEAPON_SLOT];
++
++		// co sung chinh nhung dang cam thu khac -> deo sau lung
++		if (pPrimary && pPrimary != pPlayer->m_pActiveItem)
++			body = BackWeapon_BodyFor(pPrimary->m_iId);
++	}
++
++	CBaseEntity *pEnt = BackWeapon_Get(pPlayer, idx);
++
++	if (!body)
++	{
++		if (pEnt)
++			pEnt->pev->effects |= EF_NODRAW;
++		return;
++	}
++
++	if (!pEnt)
++	{
++		pEnt = CBaseEntity::Create("info_target", pPlayer->pev->origin, g_vecZero, pPlayer->edict());
++		if (!pEnt)
++			return;
++
++		pEnt->pev->classname = MAKE_STRING("back_weapon");
++		SET_MODEL(pEnt->edict(), BACK_WEAPON_MODEL);
++		pEnt->pev->movetype = MOVETYPE_FOLLOW;
++		pEnt->pev->solid = SOLID_NOT;
++		pEnt->pev->takedamage = DAMAGE_NO;
++		pEnt->pev->aiment = pPlayer->edict();
++		pEnt->pev->owner = pPlayer->edict();
++		s_BackWeapon[idx] = pEnt;
++	}
++
++	pEnt->pev->body = body;
++
++	// nguoi choi khong thay sung sau lung cua chinh minh (goc nhin thu nhat)
++	pEnt->pev->effects = EF_OWNER_NO_VISIBILITY;
++}
++// ===== [MOD] het =====
++
+ LINK_HOOK_CLASS_VOID_CHAIN2(CBasePlayer, PostThink)
+ 
+ void EXT_FUNC CBasePlayer::__API_HOOK(PostThink)()
+@@ -5478,6 +5592,8 @@ void EXT_FUNC CBasePlayer::__API_HOOK(PostThink)()
+ #endif
+ 
+ pt_end:
++	BackWeapon_Update(this); // [MOD] sung sau lung
++
+ #ifdef CLIENT_WEAPONS
+ 	// Decay timers on weapons
+ 	// go through all of the weapons and make a list of the ones to pack
+@@ -10653,6 +10769,7 @@ CItemThighPack *SpawnDefuser(const Vector &vecOrigin, edict_t *pentOwner)
+ void CBasePlayer::Disconnect()
+ {
+ 	SetThink(nullptr);
++	BackWeapon_Remove(this); // [MOD] sung sau lung
+ }
+ 
+ LINK_HOOK_CLASS_VOID_CHAIN(CBasePlayer, OnSpawnEquip, (bool addDefault, bool equipGame), addDefault, equipGame)
+diff --git a/regamedll/dlls/player.h b/regamedll/dlls/player.h
+index 3e916a4..c6528bf 100644
+--- a/regamedll/dlls/player.h
++++ b/regamedll/dlls/player.h
+@@ -1064,3 +1064,7 @@ bool CurrentWeaponSatisfies(CBasePlayerWeapon *pWeapon, int id, int classId);
+ #ifdef REGAMEDLL_ADD
+ void SyncRoundTimerForAll();
+ #endif
++
++// [MOD] sung dai deo sau lung (player.cpp)
++void BackWeapon_Precache();
++void BackWeapon_Remove(CBasePlayer *pPlayer);
