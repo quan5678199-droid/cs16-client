@@ -1,0 +1,38 @@
+diff --git a/cfg/addons/yapb/conf/difficulty.cfg b/cfg/addons/yapb/conf/difficulty.cfg
+index 2000a57..cd16a05 100644
+--- a/cfg/addons/yapb/conf/difficulty.cfg
++++ b/cfg/addons/yapb/conf/difficulty.cfg
+@@ -24,21 +24,21 @@
+ //
+ 
+ Noob {
+-  Reaction = 1.0, 1.4
+-  HeadshotChance = 20
+-  SeenThruWallChance = 10
+-  HeardThruWallChance = 10
+-  MaxRecoil = 34
+-  AimError = 12.0, 12.0, 20.0
++  Reaction = 1.6, 2.4
++  HeadshotChance = 5
++  SeenThruWallChance = 0
++  HeardThruWallChance = 0
++  MaxRecoil = 45
++  AimError = 28.0, 28.0, 40.0
+ }
+ 
+ Easy {
+-  Reaction = 0.7, 1.0
+-  HeadshotChance = 35
+-  SeenThruWallChance = 25
+-  HeardThruWallChance = 25
+-  MaxRecoil = 30
+-  AimError = 8.0, 8.0, 14.0
++  Reaction = 1.1, 1.6
++  HeadshotChance = 15
++  SeenThruWallChance = 5
++  HeardThruWallChance = 10
++  MaxRecoil = 38
++  AimError = 16.0, 16.0, 26.0
+ }
+ 
+ Normal {
