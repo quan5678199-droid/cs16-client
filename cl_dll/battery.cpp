@@ -71,6 +71,9 @@ int CHudBattery:: MsgFunc_Battery(const char *pszName, int iSize, void *pbuf )
 
 int CHudBattery::Draw( float flTime )
 {
+	if( gHUD.m_CS2.Enabled( )) // [MOD] HUD kieu CS2 tu ve giap
+		return 1;
+
 	if( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH )
 		return 1;
 

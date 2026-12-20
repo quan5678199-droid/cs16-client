@@ -260,6 +260,9 @@ int CHudHealth::Draw(float flTime)
 
 void CHudHealth::DrawHealthBar( float flTime )
 {
+	if( gHUD.m_CS2.Enabled( )) // [MOD] HUD kieu CS2 tu ve mau
+		return;
+
 	int r, g, b;
 	int a = 0, x, y;
 	int HealthWidth;

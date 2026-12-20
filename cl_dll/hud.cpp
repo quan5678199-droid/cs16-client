@@ -407,6 +407,7 @@ void CHud :: Init( void )
 	m_StatusIcons.Init();
 	m_Radar.Init();
 	m_Scenario.Init();
+	m_CS2.Init(); // [MOD] HUD kieu CS2
 
 	// chat, death notice, status bars and other
 	m_SayText.Init();

@@ -290,6 +290,7 @@ private:
 
 #include "health.h"
 #include "radar.h"
+#include "cs2hud.h" // [MOD] HUD kieu CS2
 
 #define FADE_TIME 100
 
@@ -599,6 +600,11 @@ private:
 	int	  m_iBat;
 	float m_fFade;
 	int	  m_iHeight;		// width of the battery innards
+
+public:
+	// [MOD] cho HUD kieu CS2
+	int GetArmor( void ) const { return m_iBat; }
+	bool HasHelmet( void ) const { return m_enArmorType == VestHelm; }
 };
 
 
@@ -1091,6 +1097,7 @@ public:
 	CHudRadar       m_Radar;
 	CHudSpectatorGui m_SpectatorGui;
 	CHudScenario	m_Scenario;
+	CHudCS2         m_CS2; // [MOD] HUD kieu CS2
 
 	// user messages
 	CHudMsgFunc(Damage);
