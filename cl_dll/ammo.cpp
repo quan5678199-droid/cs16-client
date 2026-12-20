@@ -1083,6 +1083,9 @@ int CHudAmmo::Draw(float flTime)
 	if (!m_pWeapon)
 		return 0;
 
+	if( gHUD.m_CS2.Enabled( )) // [MOD] HUD kieu CS2 tu ve dan
+		return 1;
+
 	WEAPON *pw = m_pWeapon; // shorthand
 
 	// SPR_Draw Ammo

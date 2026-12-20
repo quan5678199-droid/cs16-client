@@ -63,6 +63,9 @@ int CHudMoney::VidInit()
 
 int CHudMoney::Draw(float flTime)
 {
+	if( gHUD.m_CS2.Enabled( )) // [MOD] HUD kieu CS2 tu ve tien
+		return 1;
+
 	if( gHUD.m_iHideHUDDisplay & ( HIDEHUD_MONEY | HIDEHUD_ALL ) )
 		return 1;
 

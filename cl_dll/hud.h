@@ -158,6 +158,7 @@ class CHudAmmo: public CHudBase
 	friend class HistoryResource;
 
 public:
+	WEAPON *GetCurrentWeapon( void ) { return m_pWeapon; } // [MOD] HUD kieu CS2
 	int Init( void );
 	int VidInit( void );
 	int Draw(float flTime);
@@ -772,6 +773,7 @@ public:
 	CHudMsgFunc(Money);
 	CHudMsgFunc(BlinkAcct);
 
+	int GetMoney( void ) const { return m_iMoneyCount; } // [MOD] HUD kieu CS2
 private:
 	int m_iMoneyCount;
 	int m_iDelta;
@@ -817,6 +819,14 @@ public:
 	CHudMsgFunc(ShowTimer);
 
 	int m_right;
+
+	// [MOD] HUD kieu CS2
+	bool IsActive( void ) const { return ( m_iFlags & HUD_DRAW ) != 0; }
+	int GetSecondsLeft( float flNow ) const
+	{
+		int left = (int)( m_iTime + m_fStartTime - flNow );
+		return left < 0 ? 0 : left;
+	}
 private:
 	int m_HUD_timer;
 	int m_iTime;

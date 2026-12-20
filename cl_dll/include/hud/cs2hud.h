@@ -21,6 +21,8 @@ public:
 		ICON_ARMOR,
 		ICON_ARMOR_HELMET,
 		ICON_BULLET,
+		ICON_EMBLEM_CT,
+		ICON_EMBLEM_T,
 		ICON_COUNT
 	};
 
@@ -33,7 +35,11 @@ public:
 	void FillFadeRight( float x, float y, float w, float h, int r, int g, int b, int a );
 
 private:
-	void DrawHealthArmor( void );
+	void DrawBottomCenter( void );
+	void DrawMoney( void );
+	void DrawTopBar( void );
+	float DrawTextShadow( float x, float y, float height, const char *str, int r, int g, int b );
+	void FillLineFade( float xCenter, float y, float halfW, float h, int r, int g, int b, int a, bool fadeLeft );
 	void BeginTextured( int texture );
 
 	cvar_t *m_pEnable;

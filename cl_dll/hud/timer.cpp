@@ -55,6 +55,9 @@ int CHudTimer::VidInit()
 
 int CHudTimer::Draw( float fTime )
 {
+	if( gHUD.m_CS2.Enabled( )) // [MOD] HUD kieu CS2 ve dong ho o giua tren
+		return 1;
+
 	if( gHUD.m_iHideHUDDisplay & ( HIDEHUD_TIMER | HIDEHUD_ALL ) )
 		return 1;
 

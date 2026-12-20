@@ -1,7 +1,7 @@
 /*
 cs2hud.cpp - HUD kieu CS2 (mod)
 
-Buoc 1: cum mau + giap goc duoi trai.
+Bo cuc theo HUD CS2: mau | huy hieu doi | dan o giua duoi, tien goc duoi trai.
 Font: Barlow Semi Condensed (SIL OFL 1.1), atlas tao boi tools/hud/make_font.py.
 */
 #include "hud.h"
@@ -9,18 +9,19 @@ Font: Barlow Semi Condensed (SIL OFL 1.1), atlas tao boi tools/hud/make_font.py.
 #include "draw_util.h"
 #include "triangleapi.h"
 #include "cs2hud_font.h"
+#include "ammohistory.h"
 
-#define CS2_ICON_TEX_W 256
+#define CS2_ICON_TEX_W 512
 #define CS2_ICON_TEX_H 64
 #define CS2_ICON_CELL  64
 
-// mau chu dao
-#define CS2_WHITE_R 235
-#define CS2_WHITE_G 235
-#define CS2_WHITE_B 235
-#define CS2_RED_R 235
-#define CS2_RED_G 70
-#define CS2_RED_B 70
+// mau chu dao (vang CS2)
+#define CS2_GOLD_R 228
+#define CS2_GOLD_G 188
+#define CS2_GOLD_B 84
+#define CS2_RED_R 232
+#define CS2_RED_G 72
+#define CS2_RED_B 60
 
 int CHudCS2::Init( void )
 {
@@ -178,72 +179,216 @@ int CHudCS2::Draw( float flTime )
 	if( scale > 2.0f ) scale = 2.0f;
 	m_flUnit = TrueHeight / 1080.0f * scale;
 
-	if( !( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH ) && !gEngfuncs.IsSpectateOnly()
-		&& ( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT )))
-	{
-		DrawHealthArmor();
-	}
+	if( !( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT )) || gEngfuncs.IsSpectateOnly() || g_iUser1 )
+		return 1;
+
+	if( gHUD.m_iHideHUDDisplay & HIDEHUD_ALL )
+		return 1;
+
+	DrawBottomCenter();
+
+	if( !( gHUD.m_iHideHUDDisplay & HIDEHUD_MONEY ))
+		DrawMoney();
+
+	if( !( gHUD.m_iHideHUDDisplay & HIDEHUD_TIMER ))
+		DrawTopBar();
 
 	return 1;
 }
 
-void CHudCS2::DrawHealthArmor( void )
+// chu co bong mo phia duoi-phai cho de doc tren nen sang
+float CHudCS2::DrawTextShadow( float x, float y, float height, const char *str, int r, int g, int b )
+{
+	float o = height * 0.06f;
+	if( o < 1.0f ) o = 1.0f;
+	DrawText( x + o, y + o, height, str, 16, 14, 10 );
+	return DrawText( x, y, height, str, r, g, b );
+}
+
+// duong ke mo dan ve mot phia (fadeLeft = mo dan sang trai)
+void CHudCS2::FillLineFade( float xCenter, float y, float halfW, float h, int r, int g, int b, int a, bool fadeLeft )
+{
+	const int steps = 32;
+	float sw = halfW / steps;
+
+	for( int i = 0; i < steps; i++ )
+	{
+		float k = 1.0f - (float)i / steps; // 1 o sat huy hieu -> 0 o dau mut
+		float x = fadeLeft ? xCenter - ( i + 1 ) * sw : xCenter + i * sw;
+		FillRect( x, y, sw + 0.5f, h, r, g, b, (int)( a * k ));
+	}
+}
+
+void CHudCS2::DrawBottomCenter( void )
 {
 	const float u = m_flUnit;
-	const float H = TrueHeight;
-
-	int health = gHUD.m_Health.m_iHealth;
-	int armor = gHUD.m_Battery.GetArmor();
-	bool helmet = gHUD.m_Battery.HasHelmet();
-
-	if( health < 0 ) health = 0;
-	if( armor < 0 ) armor = 0;
-
-	const float panelH = 70 * u;
-	const float panelY = H - 16 * u - panelH;
-	const float numH = 40 * u;                  // chieu cao chu so
-	const float numY = panelY + ( panelH - numH ) * 0.5f;
-	const float iconS = 34 * u;
-	const float iconY = panelY + ( panelH - iconS ) * 0.5f;
-	const float barW = 84 * u, barH = 6 * u;
-	const float barY = numY + numH - barH;      // thanh nam ngang day chu so
-
-	// nen mo
-	FillFadeRight( 0, panelY, 620 * u, panelH, 0, 0, 0, 150 );
-
+	const float W = TrueWidth, H = TrueHeight;
+	const float cx = W * 0.5f;
+	const float cy = H - 52 * u;           // tam huy hieu
+	const float emblem = 58 * u;
+	const float bigH = 34 * u;             // chieu cao so lon (mau, dan trong bang)
+	const float smallH = 20 * u;           // so nho (dan du tru, giap)
 	char buf[16];
 
-	// --- mau ---
-	bool low = health <= 20;
-	int r = low ? CS2_RED_R : CS2_WHITE_R, g = low ? CS2_RED_G : CS2_WHITE_G, b = low ? CS2_RED_B : CS2_WHITE_B;
+	// --- huy hieu doi + duong ke ---
+	int team = 0;
+	int me = gHUD.m_Scoreboard.m_iPlayerNum;
+	if( me >= 1 && me <= MAX_PLAYERS )
+		team = g_PlayerExtraInfo[me].teamnumber;
 
-	float x = 26 * u;
-	DrawIcon( ICON_HEALTH, x, iconY, iconS, r, g, b );
-	x += iconS + 12 * u;
+	FillLineFade( cx - emblem * 0.62f, cy - 1 * u, 240 * u, 2 * u, CS2_GOLD_R, CS2_GOLD_G, CS2_GOLD_B, 150, true );
+	FillLineFade( cx + emblem * 0.62f, cy - 1 * u, 240 * u, 2 * u, CS2_GOLD_R, CS2_GOLD_G, CS2_GOLD_B, 150, false );
 
-	// thanh mau dat o vi tri co dinh (sau cho rong cua "100") de khong nhay theo so
-	const float numW = TextWidth( numH, "100" );
+	FillRect( cx - emblem * 0.5f + 4 * u, cy - emblem * 0.5f + 4 * u, emblem - 8 * u, emblem - 8 * u, 0, 0, 0, 90 );
+	DrawIcon( team == TEAM_TERRORIST ? ICON_EMBLEM_T : ICON_EMBLEM_CT, cx - emblem * 0.5f, cy - emblem * 0.5f, emblem, 210, 200, 170 );
 
-	snprintf( buf, sizeof( buf ), "%d", health );
-	DrawText( x, numY, numH, buf, r, g, b );
-	x += numW + 12 * u;
+	// --- mau (ben trai huy hieu, can phai) ---
+	if( !( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH ))
+	{
+		int health = gHUD.m_Health.m_iHealth;
+		if( health < 0 ) health = 0;
 
-	float frac = health > 100 ? 1.0f : health / 100.0f;
-	FillRect( x, barY, barW, barH, 255, 255, 255, 45 );
-	FillRect( x, barY, barW * frac, barH, r, g, b, 230 );
+		bool low = health <= 20;
+		int r = low ? CS2_RED_R : CS2_GOLD_R, g = low ? CS2_RED_G : CS2_GOLD_G, b = low ? CS2_RED_B : CS2_GOLD_B;
 
-	// --- giap ---
-	x = 300 * u;
-	int ar = CS2_WHITE_R, ag = CS2_WHITE_G, ab = CS2_WHITE_B;
+		snprintf( buf, sizeof( buf ), "%d", health );
+		float w = TextWidth( bigH, buf );
+		float right = cx - 210 * u;
+		float x = right - w;
+		float y = cy - bigH * 0.5f - 3 * u;
 
-	DrawIcon( helmet ? ICON_ARMOR_HELMET : ICON_ARMOR, x, iconY, iconS, ar, ag, ab );
-	x += iconS + 12 * u;
+		DrawTextShadow( x, y, bigH, buf, r, g, b );
 
-	snprintf( buf, sizeof( buf ), "%d", armor );
-	DrawText( x, numY, numH, buf, ar, ag, ab );
-	x += numW + 12 * u;
+		// gach chan = thanh mau
+		float frac = health > 100 ? 1.0f : health / 100.0f;
+		float lineY = y + bigH + 5 * u;
+		FillRect( x, lineY, w, 3 * u, r, g, b, 60 );
+		FillRect( x, lineY, w * frac, 3 * u, r, g, b, 235 );
 
-	frac = armor > 100 ? 1.0f : armor / 100.0f;
-	FillRect( x, barY, barW, barH, 255, 255, 255, 45 );
-	FillRect( x, barY, barW * frac, barH, ar, ag, ab, 230 );
+		// giap: icon + so nho ben trai mau, chi hien khi co giap
+		int armor = gHUD.m_Battery.GetArmor();
+		if( armor > 0 )
+		{
+			snprintf( buf, sizeof( buf ), "%d", armor );
+			float aw = TextWidth( smallH, buf );
+			float iconS = 26 * u;
+			float ax = x - 22 * u - aw;
+			float ay = cy - smallH * 0.5f - 2 * u;
+
+			DrawTextShadow( ax, ay, smallH, buf, CS2_GOLD_R, CS2_GOLD_G, CS2_GOLD_B );
+			DrawIcon( gHUD.m_Battery.HasHelmet() ? ICON_ARMOR_HELMET : ICON_ARMOR,
+				ax - iconS - 6 * u, cy - iconS * 0.5f - 2 * u, iconS, CS2_GOLD_R, CS2_GOLD_G, CS2_GOLD_B );
+		}
+	}
+
+	// --- dan (ben phai huy hieu) ---
+	WEAPON *pw = gHUD.m_Ammo.GetCurrentWeapon();
+	if( pw && pw->iAmmoType > 0 && !( gHUD.m_iHideHUDDisplay & HIDEHUD_WEAPONS ))
+	{
+		int reserve = gWR.CountAmmo( pw->iAmmoType );
+		float x = cx + 210 * u;
+		float y = cy - bigH * 0.5f - 3 * u;
+
+		int r = CS2_GOLD_R, g = CS2_GOLD_G, b = CS2_GOLD_B;
+
+		if( pw->iClip >= 0 )
+		{
+			// het dan trong bang -> do
+			if( pw->iClip == 0 )
+				r = CS2_RED_R, g = CS2_RED_G, b = CS2_RED_B;
+
+			snprintf( buf, sizeof( buf ), "%d", pw->iClip );
+			x = DrawTextShadow( x, y, bigH, buf, r, g, b );
+
+			// vach ngan
+			x += 10 * u;
+			FillRect( x, cy - 14 * u, 2 * u, 26 * u, 220, 210, 190, 170 );
+			x += 9 * u;
+
+			snprintf( buf, sizeof( buf ), "%d", reserve );
+			x = DrawTextShadow( x, cy - smallH * 0.5f - 1 * u, smallH, buf, 230, 225, 210 );
+		}
+		else
+		{
+			// vu khi chi co dan du tru (luu dan...)
+			snprintf( buf, sizeof( buf ), "%d", reserve );
+			x = DrawTextShadow( x, y, bigH, buf, r, g, b );
+		}
+
+		DrawIcon( ICON_BULLET, x + 4 * u, cy - 16 * u, 28 * u, CS2_GOLD_R, CS2_GOLD_G, CS2_GOLD_B );
+	}
+}
+
+void CHudCS2::DrawMoney( void )
+{
+	const float u = m_flUnit;
+	char buf[24];
+
+	snprintf( buf, sizeof( buf ), "$%d", gHUD.m_Money.GetMoney() );
+	DrawTextShadow( 56 * u, TrueHeight - 52 * u - 17 * u, 34 * u, buf, CS2_GOLD_R, CS2_GOLD_G, CS2_GOLD_B );
+}
+
+// --- giua tren: diem CT | dong ho | diem T, so nguoi con song ben duoi ---
+static int CS2_TeamScore( int team )
+{
+	for( int j = 1; j <= MAX_TEAMS; j++ )
+	{
+		if( g_TeamInfo[j].teamnumber == team && g_TeamInfo[j].name[0] )
+			return g_TeamInfo[j].frags;
+	}
+	return 0;
+}
+
+static int CS2_AliveCount( int team )
+{
+	int n = 0;
+	for( int i = 1; i <= MAX_PLAYERS; i++ )
+	{
+		if( !g_PlayerInfoList[i].name || !g_PlayerInfoList[i].name[0] )
+			continue;
+		if( g_PlayerExtraInfo[i].teamnumber == team && !g_PlayerExtraInfo[i].dead )
+			n++;
+	}
+	return n;
+}
+
+void CHudCS2::DrawTopBar( void )
+{
+	const float u = m_flUnit;
+	const float cx = TrueWidth * 0.5f;
+	const float y = 8 * u, h = 44 * u;
+	const float timerW = 96 * u, scoreW = 64 * u, gap = 4 * u;
+	const float numH = 24 * u;
+	char buf[16];
+
+	// dong ho
+	FillRect( cx - timerW * 0.5f, y, timerW, h, 12, 12, 12, 175 );
+
+	if( gHUD.m_Timer.IsActive( ))
+	{
+		int left = gHUD.m_Timer.GetSecondsLeft( gHUD.m_flTime );
+		snprintf( buf, sizeof( buf ), "%d:%02d", left / 60, left % 60 );
+		bool panic = left <= 10;
+		DrawTextShadow( cx - TextWidth( numH, buf ) * 0.5f, y + ( h - numH ) * 0.5f, numH, buf,
+			panic ? CS2_RED_R : 240, panic ? CS2_RED_G : 240, panic ? CS2_RED_B : 235 );
+	}
+
+	// diem CT (trai) va T (phai)
+	const float ctX = cx - timerW * 0.5f - gap - scoreW;
+	const float tX = cx + timerW * 0.5f + gap;
+
+	FillRect( ctX, y, scoreW, h, 40, 75, 120, 190 );
+	FillRect( tX, y, scoreW, h, 130, 95, 30, 190 );
+
+	snprintf( buf, sizeof( buf ), "%d", CS2_TeamScore( TEAM_CT ));
+	DrawTextShadow( ctX + ( scoreW - TextWidth( numH, buf )) * 0.5f, y + ( h - numH ) * 0.5f, numH, buf, 235, 240, 250 );
+	snprintf( buf, sizeof( buf ), "%d", CS2_TeamScore( TEAM_TERRORIST ));
+	DrawTextShadow( tX + ( scoreW - TextWidth( numH, buf )) * 0.5f, y + ( h - numH ) * 0.5f, numH, buf, 250, 240, 225 );
+
+	// so nguoi con song
+	const float aliveH = 14 * u, ay = y + h + 6 * u;
+	snprintf( buf, sizeof( buf ), "%d", CS2_AliveCount( TEAM_CT ));
+	DrawTextShadow( ctX + ( scoreW - TextWidth( aliveH, buf )) * 0.5f, ay, aliveH, buf, 170, 195, 230 );
+	snprintf( buf, sizeof( buf ), "%d", CS2_AliveCount( TEAM_TERRORIST ));
+	DrawTextShadow( tX + ( scoreW - TextWidth( aliveH, buf )) * 0.5f, ay, aliveH, buf, 235, 205, 150 );
 }
