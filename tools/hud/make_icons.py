@@ -1,5 +1,5 @@
 """Icon HUD CS2 (trang, nen trong suot). Moi o 64x64, atlas 512x64.
-0 mau, 1 giap, 2 giap+mu, 3 dan (cheo), 4 huy hieu CT, 5 huy hieu T."""
+0 mau, 1 giap, 2 giap+mu, 3 dan (cheo), 4 huy hieu CT, 5 huy hieu T, 6 dau lau, 7 nguoi."""
 import sys, math
 from PIL import Image, ImageDraw
 S = 4; C = 64 * S
@@ -37,6 +37,14 @@ for ang in (45, -45):
     bar = Image.new('L', (C, C), 0); ImageDraw.Draw(bar).rounded_rectangle([29 * S, 12 * S, 35 * S, 52 * S], radius=2 * S, fill=255)
     rot = bar.rotate(ang, resample=Image.BICUBIC)
     img.paste(255, (5 * C, 0), rot)
+# 6 dau lau
+d.ellipse(R(6, 10, 4, 54, 46), fill=255); d.rectangle(R(6, 20, 36, 44, 58), fill=255)
+d.ellipse(R(6, 16, 20, 29, 33), fill=0); d.ellipse(R(6, 35, 20, 48, 33), fill=0)
+d.polygon(P(6, [(32, 34), (28, 41), (36, 41)]), fill=0)
+for tx in (26, 32, 38): d.rectangle(R(6, tx - 1, 50, tx + 1, 58), fill=0)
+# 7 nguoi (so nguoi con song)
+d.ellipse(R(7, 22, 4, 42, 24), fill=255)
+d.rounded_rectangle(R(7, 16, 28, 48, 60), radius=8 * S, fill=255)
 a = img.resize((512, 64), Image.LANCZOS)
 out = Image.new('RGBA', (512, 64), (255, 255, 255, 0)); out.putalpha(a)
 out.save(sys.argv[1], compression='tga_rle')

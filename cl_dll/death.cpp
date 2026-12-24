@@ -37,7 +37,65 @@ struct DeathNoticeItem {
 	float *KillerColor;
 	float *VictimColor;
 	int iHeadShotId;
+	int iKillerTeam;   // [MOD] HUD kieu CS2
+	int iVictimTeam;
+	bool bMine;        // nguoi choi nay la ke ha guc
+	bool bMeVictim;    // nguoi choi nay bi ha guc
 };
+
+// [MOD] ve 1 dong killfeed kieu CS2 (o den, ten theo mau doi, vien do khi minh ha guc)
+static void CS2_DrawDeathNotice( const DeathNoticeItem &it, int row, int skullId, int headshotId )
+{
+	CHudCS2 &h = gHUD.m_CS2;
+	const float u = h.Unit();
+	const float rowH = 34 * u, nameH = 15 * u, sprH = 22 * u, pad = 12 * u, gap = 8 * u;
+	const float y = ( g_iUser1 ? TrueHeight / 5.0f : 64 * u ) + row * ( rowH + 6 * u );
+
+	int id = ( it.iId == -1 ) ? skullId : it.iId;
+	const wrect_t &rc = gHUD.GetSpriteRect( id );
+	const wrect_t &rcHS = gHUD.GetSpriteRect( headshotId );
+
+	float kw = it.bSuicide ? 0 : h.TextWidth( nameH, it.szKiller );
+	float sw = h.DrawSprite( gHUD.GetSprite( id ), rc, 0, 0, sprH, 0, 0, 0, true );
+	float hw = it.iHeadShotId ? h.DrawSprite( gHUD.GetSprite( headshotId ), rcHS, 0, 0, sprH, 0, 0, 0, true ) : 0;
+	float vw = h.TextWidth( nameH, it.szVictim );
+
+	float total = pad + ( kw > 0 ? kw + gap : 0 ) + sw + ( hw > 0 ? gap + hw : 0 ) + gap + vw + pad;
+	float x = TrueWidth - 24 * u - total;
+
+	if( it.bMeVictim )
+		h.FillRect( x, y, total, rowH, 90, 12, 12, 170 );
+	else
+		h.FillRect( x, y, total, rowH, 0, 0, 0, 155 );
+
+	if( it.bMine )
+		h.Outline( x, y, total, rowH, 2.5f * u, 215, 40, 40, 255 );
+
+	x += pad;
+	float ty = y + ( rowH - nameH ) * 0.5f;
+
+	if( kw > 0 )
+	{
+		CHudCS2::teamcolor_t c = CHudCS2::TeamAccent( it.iKillerTeam );
+		x = h.DrawTextShadow( x, ty, nameH, it.szKiller, c.r, c.g, c.b ) + gap;
+	}
+
+	int r = 235, g = 235, b = 235;
+	if( it.bTeamKill )
+		r = 90, g = 230, b = 90;
+
+	x += h.DrawSprite( gHUD.GetSprite( id ), rc, x, y + ( rowH - sprH ) * 0.5f, sprH, r, g, b );
+
+	if( hw > 0 )
+	{
+		x += gap;
+		x += h.DrawSprite( gHUD.GetSprite( headshotId ), rcHS, x, y + ( rowH - sprH ) * 0.5f, sprH, r, g, b );
+	}
+
+	x += gap;
+	CHudCS2::teamcolor_t vc = CHudCS2::TeamAccent( it.iVictimTeam );
+	h.DrawTextShadow( x, ty, nameH, it.szVictim, vc.r, vc.g, vc.b );
+}
 
 #define MAX_DEATHNOTICES	4
 static int DEATHNOTICE_DISPLAY_TIME = 6;
@@ -96,6 +154,12 @@ int CHudDeathNotice :: Draw( float flTime )
 		}
 
 		rgDeathNoticeList[i].flDisplayTime = min( rgDeathNoticeList[i].flDisplayTime, flTime + DEATHNOTICE_DISPLAY_TIME );
+
+		if( gHUD.m_CS2.Enabled( )) // [MOD] killfeed kieu CS2
+		{
+			CS2_DrawDeathNotice( rgDeathNoticeList[i], i, m_HUD_d_skull, m_HUD_d_headshot );
+			continue;
+		}
 
 		// Hide when scoreboard drawing. It will break triapi
 		//if ( gViewPort && gViewPort->AllowedToPrintText() )
@@ -192,6 +256,7 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 		memmove( rgDeathNoticeList, rgDeathNoticeList+1, sizeof(DeathNoticeItem) * MAX_DEATHNOTICES );
 		i = MAX_DEATHNOTICES - 1;
 	}
+	memset( &rgDeathNoticeList[i], 0, sizeof( DeathNoticeItem )); // [MOD] khong de sot co cua dong cu
 
 	//if (gViewPort)
 		//gViewPort->GetAllPlayersInfo();
@@ -253,6 +318,15 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	}
 
 	rgDeathNoticeList[i].iHeadShotId = headshot;
+
+	// [MOD] HUD kieu CS2: doi cua hai ben, ai la minh, dem mang trong round
+	rgDeathNoticeList[i].iKillerTeam = ( killer >= 1 && killer <= MAX_PLAYERS ) ? g_PlayerExtraInfo[killer].teamnumber : 0;
+	rgDeathNoticeList[i].iVictimTeam = ( victim >= 1 && victim <= MAX_PLAYERS ) ? g_PlayerExtraInfo[victim].teamnumber : 0;
+	rgDeathNoticeList[i].bMine = killer_this_player && !rgDeathNoticeList[i].bSuicide && !rgDeathNoticeList[i].bNonPlayerKill;
+	rgDeathNoticeList[i].bMeVictim = ( victim >= 1 && victim <= MAX_PLAYERS ) && g_PlayerInfoList[victim].thisplayer;
+
+	if( rgDeathNoticeList[i].bMine && !rgDeathNoticeList[i].bTeamKill )
+		gHUD.m_CS2.AddRoundKill();
 
 	// Find the sprite in the list
 	int spr = gHUD.GetSpriteIndex( killedwith );
