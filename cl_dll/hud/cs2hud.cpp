@@ -560,7 +560,9 @@ void CHudCS2::DrawTopBar( void )
 	DrawTextShadow( x + iconS + 2 * u, ay, ah, buf, t.r, t.g, t.b );
 }
 
-// ---------------- phai: cot vu khi 5 o co dinh ----------------
+// ---------------- phai: cot vu khi 5 o co dinh, chi con hinh sung ----------------
+// Icon lay tu sprite trong game (weapon_*.txt -> 640hud*.spr), ve kieu cong mau
+// nen phan den trong suot hoan toan. Doi goi sprite (vd. tai tren GameBanana) la HUD doi theo.
 void CHudCS2::DrawWeaponColumn( void )
 {
 	const float u = m_flUnit;
@@ -569,22 +571,21 @@ void CHudCS2::DrawWeaponColumn( void )
 	if( ws > 3.0f ) ws = 3.0f;
 
 	const float s = u * ws;
-	const float boxW = 230 * s, boxH = 70 * s, gap = 8 * s;
+	const float slotW = 230 * s;                  // rong toi da cua 1 o
+	const float slotH = slotW * 45.0f / 170.0f;   // ti le sprite 640hud (170x45)
+	const float gap = 10 * s;
 	const float right = TrueWidth - 16 * s - m_pWpnX->value;
 	const float bottom = TrueHeight * 0.80f - m_pWpnY->value;
-	const float left = right - boxW;
 	const teamcolor_t acc = TeamAccent( LocalTeam( ));
 	const WEAPON *active = gHUD.m_Ammo.GetCurrentWeapon();
-	char num[4];
 
 	for( int slot = 0; slot < 5; slot++ )
 	{
-		float top = bottom - ( 5 - slot ) * boxH - ( 4 - slot ) * gap;
+		// vi tri o co dinh, du o trong (de nut cam ung luon khop)
+		float top = bottom - ( 5 - slot ) * slotH - ( 4 - slot ) * gap;
 
-		// cac vu khi dang co trong o nay
 		WEAPON *list[MAX_WEAPON_POSITIONS + 1];
 		int count = 0;
-		bool isActive = false;
 
 		for( int pos = 0; pos < MAX_WEAPON_POSITIONS; pos++ )
 		{
@@ -592,64 +593,49 @@ void CHudCS2::DrawWeaponColumn( void )
 			if( !p || !( gHUD.m_iWeaponBits & ( 1 << p->iId )))
 				continue;
 			list[count++] = p;
-			if( p == active )
-				isActive = true;
 		}
-
-		// nen o: luon ve de vi tri co dinh
-		if( isActive )
-		{
-			FillRect( left, top, boxW, boxH, acc.r / 4, acc.g / 4, acc.b / 4, 170 );
-			FillRect( left, top, 4 * s, boxH, acc.r, acc.g, acc.b, 255 );
-		}
-		else
-		{
-			FillRect( left, top, boxW, boxH, 0, 0, 0, count ? 120 : 55 );
-		}
-		Outline( left, top, boxW, boxH, 1.5f * s, 255, 255, 255, isActive ? 90 : 35 );
-
-		// so phim
-		snprintf( num, sizeof( num ), "%d", slot + 1 );
-		DrawTextShadow( right - 10 * s - TextWidth( 16 * s, num ), top + 6 * s, 16 * s, num,
-			isActive ? 240 : 170, isActive ? 240 : 170, isActive ? 240 : 170 );
 
 		if( !count )
 			continue;
 
-		// icon (luu dan: xep canh nhau)
-		float iconH = ( isActive ? 38 : 34 ) * s;
-		float maxW = boxW - 46 * s;
+		// nhieu mon trong 1 o (luu dan): xep canh nhau, thu nho cho vua o
+		float iconH = slotH;
 		float totalW = 0;
-
 		for( int i = 0; i < count; i++ )
-			totalW += DrawSprite( list[i]->hInactive, list[i]->rcInactive, 0, 0, iconH, 0, 0, 0, true ) + ( i ? 6 * s : 0 );
+			totalW += DrawSprite( list[i]->hInactive, list[i]->rcInactive, 0, 0, iconH, 0, 0, 0, true );
+		totalW += ( count - 1 ) * 4 * s;
 
-		if( totalW > maxW )
+		if( totalW > slotW )
 		{
-			iconH *= maxW / totalW;
-			totalW = maxW;
+			iconH *= slotW / totalW;
+			totalW = slotW;
 		}
 
-		float ix = right - 34 * s - totalW;
-		float iy = top + ( isActive ? 6 * s : ( boxH - iconH ) * 0.5f );
+		float x = right - totalW;
+		float y = top + ( slotH - iconH ) * 0.5f;
 
 		for( int i = 0; i < count; i++ )
 		{
 			bool on = list[i] == active;
-			int r = on ? acc.r : 200, g = on ? acc.g : 200, b = on ? acc.b : 200;
-			ix += DrawSprite( on ? list[i]->hActive : list[i]->hInactive, on ? list[i]->rcActive : list[i]->rcInactive,
-				ix, iy, iconH, r, g, b ) + 6 * s;
-		}
 
-		// ten vu khi dang cam
-		if( isActive && active )
-		{
-			const cs2weapon_t *info = CS2_WeaponInfo( active );
-			if( info )
+			// khau dang cam: mau doi; khau khac: mo di
+			int r = on ? acc.r : 110, g = on ? acc.g : 110, b = on ? acc.b : 110;
+			float w = DrawSprite( on ? list[i]->hActive : list[i]->hInactive, on ? list[i]->rcActive : list[i]->rcInactive,
+				x, y, iconH, r, g, b );
+
+			// ten khau dang cam, ben trai icon
+			if( on )
 			{
-				float nh = 14 * s;
-				DrawTextShadow( right - 34 * s - TextWidth( nh, info->name ), top + boxH - nh - 7 * s, nh, info->name, 236, 242, 250 );
+				const cs2weapon_t *info = CS2_WeaponInfo( active );
+				if( info )
+				{
+					float nh = 18 * s;
+					DrawTextShadow( right - totalW - 12 * s - TextWidth( nh, info->name ), top + ( slotH - nh ) * 0.5f,
+						nh, info->name, 236, 242, 250 );
+				}
 			}
+
+			x += w + 4 * s;
 		}
 	}
 }
