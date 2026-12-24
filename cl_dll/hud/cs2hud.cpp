@@ -570,19 +570,22 @@ void CHudCS2::DrawWeaponColumn( void )
 	if( ws < 0.3f ) ws = 0.3f;
 	if( ws > 3.0f ) ws = 3.0f;
 
+	// Mac dinh: 5 o trung hang voi 5 nut chon sung w1..w5 cua bo touch phone_ahsim
+	// (x 0.96..1.0, y 0.3043..0.7391, moi nut cao 0.0870 man hinh), nam ngay ben trai cac nut.
 	const float s = u * ws;
+	const float rowH = TrueHeight * 0.0869565f;   // chieu cao 1 hang = 1 nut touch
 	const float slotW = 230 * s;                  // rong toi da cua 1 o
-	const float slotH = slotW * 45.0f / 170.0f;   // ti le sprite 640hud (170x45)
-	const float gap = 10 * s;
-	const float right = TrueWidth - 16 * s - m_pWpnX->value;
-	const float bottom = TrueHeight * 0.80f - m_pWpnY->value;
+	float slotH = slotW * 45.0f / 170.0f;         // ti le sprite 640hud (170x45)
+	if( slotH > rowH * 0.92f ) slotH = rowH * 0.92f;
+	const float right = TrueWidth * 0.96f - 8 * u - m_pWpnX->value;
+	const float firstRow = TrueHeight * 0.304348f - m_pWpnY->value;
 	const teamcolor_t acc = TeamAccent( LocalTeam( ));
 	const WEAPON *active = gHUD.m_Ammo.GetCurrentWeapon();
 
 	for( int slot = 0; slot < 5; slot++ )
 	{
 		// vi tri o co dinh, du o trong (de nut cam ung luon khop)
-		float top = bottom - ( 5 - slot ) * slotH - ( 4 - slot ) * gap;
+		float top = firstRow + slot * rowH + ( rowH - slotH ) * 0.5f;
 
 		WEAPON *list[MAX_WEAPON_POSITIONS + 1];
 		int count = 0;

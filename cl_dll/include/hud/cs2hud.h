@@ -6,7 +6,7 @@ cvar:
   hud_cs2_scale       co chu chung (mac dinh 1.25 cho dien thoai)
   hud_cs2_wpn         1 = hien cot vu khi ben phai
   hud_cs2_wpn_scale   co cua cot vu khi
-  hud_cs2_wpn_x/y     dich cot vu khi (pixel, x duong = sang trai, y duong = len tren)
+  hud_cs2_wpn_x/y     dich cot vu khi (pixel, x duong = sang trai, y duong = len tren); mac dinh trung hang nut w1..w5
 */
 #pragma once
 #ifndef CS2HUD_H

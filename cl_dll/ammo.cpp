@@ -1078,7 +1078,8 @@ int CHudAmmo::Draw(float flTime)
 	DrawWList(flTime);
 
 	// Draw ammo pickup history
-	gHR.DrawAmmoHistory( flTime );
+	if( !gHUD.m_CS2.Enabled( )) // [MOD] CS2 khong co bang 'vua nhat do'
+		gHR.DrawAmmoHistory( flTime );
 
 	if (!m_pWeapon)
 		return 0;
